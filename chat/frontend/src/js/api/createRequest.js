@@ -16,7 +16,20 @@ const createRequest = async (options = {}) => {
     fetchOptions.body = JSON.stringify(data);
   }
 
-  const response = await fetch(url, fetchOptions);
+  let response;
+  try {
+    response = await fetch(url, fetchOptions);
+  } catch (networkError) {
+    const error = new Error(
+      networkError && networkError.message
+        ? networkError.message
+        : 'Network error'
+    );
+    error.cause = networkError;
+    error.isNetworkError = true;
+    throw error;
+  }
+
   const text = await response.text();
   let body = null;
 

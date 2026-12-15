@@ -1,6 +1,6 @@
 import Entity from './Entity';
 import createRequest from './createRequest';
-import { getHttpHost, getWsHost } from '../config';
+import { getHttpHost, getWsHost, setHosts, httpToWs } from '../config';
 
 export default class ChatAPI extends Entity {
   constructor() {
@@ -8,6 +8,16 @@ export default class ChatAPI extends Entity {
     this.httpHost = getHttpHost();
     this.wsHost = getWsHost();
     this.ws = null;
+  }
+
+  /** Обновить адреса API/WS (например, после ввода в модалке). */
+  configure(httpHost, wsHost) {
+    const http = String(httpHost || '').trim().replace(/\/$/, '');
+    const ws = String(wsHost || httpToWs(http)).trim().replace(/\/$/, '');
+    setHosts(http, ws);
+    // Значение из UI важнее query/localStorage для текущей сессии
+    this.httpHost = http;
+    this.wsHost = ws;
   }
 
   create(name) {

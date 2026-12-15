@@ -1,4 +1,10 @@
 import ChatAPI from './api/ChatAPI';
+import {
+  getHttpHost,
+  httpToWs,
+  isLikelyUnreachableLocalBackend,
+  backendHelpMessage,
+} from './config';
 
 export default class Chat {
   constructor(container) {
@@ -8,6 +14,7 @@ export default class Chat {
     this.user = null;
     this.modal = null;
     this.nicknameInput = null;
+    this.serverInput = null;
     this.hint = null;
     this.messagesContainer = null;
     this.messageInput = null;
@@ -38,8 +45,24 @@ export default class Chat {
                   autocomplete="off"
                   required
                 />
-                <div class="form__hint hidden" data-id="hint"></div>
               </div>
+              <div class="form__group">
+                <label class="form__label" for="server-host">Адрес сервера (HTTP)</label>
+                <input
+                  id="server-host"
+                  class="form__input"
+                  name="server"
+                  type="url"
+                  placeholder="http://localhost:3000 или https://….onrender.com"
+                  autocomplete="off"
+                />
+                <div class="form__help" data-id="server-help">
+                  WebSocket подставится автоматически (ws/wss).
+                  Можно также открыть страницу с
+                  <code>?host=…&amp;ws=…</code>
+                </div>
+              </div>
+              <div class="form__hint hidden" data-id="hint"></div>
             </form>
           </div>
           <div class="modal__footer">
@@ -75,6 +98,7 @@ export default class Chat {
 
     this.modal = this.container.querySelector('[data-id="modal"]');
     this.nicknameInput = this.container.querySelector('#nickname');
+    this.serverInput = this.container.querySelector('#server-host');
     this.hint = this.container.querySelector('[data-id="hint"]');
     this.chatEl = this.container.querySelector('[data-id="chat"]');
     this.messagesContainer = this.container.querySelector('[data-id="messages"]');
@@ -108,6 +132,16 @@ export default class Chat {
     this.hint.classList.add('hidden');
     this.hint.textContent = '';
     this.nicknameInput.value = '';
+    this.serverInput.value = getHttpHost();
+
+    if (isLikelyUnreachableLocalBackend()) {
+      this.showHint(
+        'Сейчас страница открыта не с localhost, а сервер по умолчанию — localhost:3000. '
+          + 'Укажите URL задеплоенного backend (например Render) или запустите сервер локально '
+          + 'и пропишите его адрес. Параметры: ?host=https://YOUR_HOST&ws=wss://YOUR_HOST'
+      );
+    }
+
     this.nicknameInput.focus();
   }
 
@@ -120,6 +154,15 @@ export default class Chat {
     this.hint.classList.remove('hidden');
   }
 
+  applyServerFromInput() {
+    const http = this.serverInput.value.trim().replace(/\/$/, '');
+    if (!http) {
+      return false;
+    }
+    this.api.configure(http, httpToWs(http));
+    return true;
+  }
+
   async onEnterChatHandler() {
     const name = this.nicknameInput.value.trim();
     if (!name) {
@@ -127,7 +170,13 @@ export default class Chat {
       return;
     }
 
+    if (!this.applyServerFromInput()) {
+      this.showHint('Укажите адрес сервера (например http://localhost:3000)');
+      return;
+    }
+
     this.modalOk.disabled = true;
+    this.hint.classList.add('hidden');
 
     try {
       const result = await this.api.create(name);
@@ -142,7 +191,13 @@ export default class Chat {
       this.subscribeOnEvents();
       this.messageInput.focus();
     } catch (error) {
-      this.showHint(error.message || 'Этот никнейм уже занят');
+      if (error && error.isNetworkError) {
+        this.showHint(backendHelpMessage(this.api.httpHost));
+      } else {
+        this.showHint(
+          (error && error.message) || 'Этот никнейм уже занят'
+        );
+      }
     } finally {
       this.modalOk.disabled = false;
     }
