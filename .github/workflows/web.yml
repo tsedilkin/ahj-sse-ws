@@ -37,10 +37,7 @@ jobs:
           PUBLIC_PATH: /ahj-sse-ws/
         run: npm run build
       - name: Setup Pages
-        id: pages
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
+        uses: actions/configure-pages@v4
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
