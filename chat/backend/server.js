@@ -30,7 +30,7 @@ app.post("/new-user", async (request, response) => {
       status: "error",
       message: "This name is already taken!",
     };
-    response.status(400).send(JSON.stringify(result)).end();
+    return response.status(400).send(JSON.stringify(result)).end();
   }
   const { name } = request.body;
   const isExist = userState.find((user) => user.name === name);
@@ -67,11 +67,15 @@ wsServer.on("connection", (ws) => {
       const idx = userState.findIndex(
         (user) => user.name === receivedMSG.user.name
       );
-      userState.splice(idx, 1);
-      [...wsServer.clients]
-        .filter((o) => o.readyState === WebSocket.OPEN)
-        .forEach((o) => o.send(JSON.stringify(userState)));
-      logger.info(`User with name "${receivedMSG.user.name}" has been deleted`);
+      if (idx !== -1) {
+        userState.splice(idx, 1);
+        [...wsServer.clients]
+          .filter((o) => o.readyState === WebSocket.OPEN)
+          .forEach((o) => o.send(JSON.stringify(userState)));
+        logger.info(
+          `User with name "${receivedMSG.user.name}" has been deleted`
+        );
+      }
       return;
     }
     // обработка отправки сообщения

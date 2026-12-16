@@ -28,7 +28,7 @@ export default class ChatAPI extends Entity {
     });
   }
 
-  connect(onMessage, onOpen, onClose) {
+  connect(onMessage, onOpen, onClose, onError) {
     this.ws = new WebSocket(this.wsHost);
 
     this.ws.addEventListener('open', () => {
@@ -52,6 +52,12 @@ export default class ChatAPI extends Entity {
     this.ws.addEventListener('close', () => {
       if (typeof onClose === 'function') {
         onClose();
+      }
+    });
+
+    this.ws.addEventListener('error', (event) => {
+      if (typeof onError === 'function') {
+        onError(event);
       }
     });
 

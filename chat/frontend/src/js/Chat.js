@@ -204,16 +204,27 @@ export default class Chat {
   }
 
   subscribeOnEvents() {
-    this.websocket = this.api.connect((data) => {
-      if (Array.isArray(data)) {
-        this.renderUserList(data);
-        return;
-      }
+    this.websocket = this.api.connect(
+      (data) => {
+        if (Array.isArray(data)) {
+          this.renderUserList(data);
+          return;
+        }
 
-      if (data && data.type === 'send') {
-        this.renderMessage(data);
+        if (data && data.type === 'send') {
+          this.renderMessage(data);
+        }
+      },
+      undefined,
+      undefined,
+      () => {
+        this.showModal();
+        this.showHint(
+          `Не удалось открыть WebSocket (${this.api.wsHost}). `
+            + 'Проверьте адрес сервера (ws/wss) или откройте страницу с ?host=…&ws=…'
+        );
       }
-    });
+    );
   }
 
   renderUserList(users) {
